@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        cc: [gcc, clang]
+        exclude:
+          - os: macos-latest
+            cc: gcc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: make CC=${{ matrix.cc }} CFLAGS="-O2 -g -Werror"
+      - name: unit tests
+        run: make test CC=${{ matrix.cc }} CFLAGS="-O2 -g -Werror"
+      - name: end-to-end tests
+        run: python3 tests/test_server.py ./slatekv
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build with ASan and UBSan
+        run: |
+          make CC=clang CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" \
+               LDFLAGS="-fsanitize=address,undefined"
+      - name: tests
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          make test CC=clang CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" \
+               LDFLAGS="-fsanitize=address,undefined"
+          python3 tests/test_server.py ./slatekv
