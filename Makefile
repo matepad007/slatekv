@@ -3,7 +3,7 @@ CFLAGS ?= -O2 -g
 override CFLAGS += -std=c11 -Wall -Wextra -Wpedantic -D_POSIX_C_SOURCE=200809L
 LDFLAGS ?=
 
-SRCS = src/server.c src/cmd.c src/dict.c src/proto.c src/buf.c
+SRCS = src/server.c src/cmd.c src/aof.c src/dict.c src/proto.c src/buf.c src/util.c
 HDRS = $(wildcard src/*.h)
 TESTS = tests/test_dict tests/test_proto tests/test_util
 

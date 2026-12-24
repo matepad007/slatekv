@@ -10,4 +10,6 @@ int parse_ll(const char *p, size_t n, long long *out);
 
 int64_t now_ms(void);
 
+void log_msg(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
 #endif

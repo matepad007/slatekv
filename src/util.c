@@ -1,6 +1,8 @@
 #include "util.h"
 
 #include <limits.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <time.h>
 
 static int match_token(const char *pat, size_t plen, size_t *p, unsigned char c) {
@@ -107,4 +109,18 @@ int64_t now_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
     return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+void log_msg(const char *fmt, ...) {
+    char ts[32];
+    time_t now = time(NULL);
+    struct tm tm;
+    localtime_r(&now, &tm);
+    strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S", &tm);
+    fprintf(stderr, "%s ", ts);
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fputc('\n', stderr);
 }
