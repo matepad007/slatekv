@@ -5,7 +5,7 @@ LDFLAGS ?=
 
 SRCS = src/server.c src/cmd.c src/dict.c src/proto.c src/buf.c
 HDRS = $(wildcard src/*.h)
-TESTS = tests/test_dict tests/test_proto
+TESTS = tests/test_dict tests/test_proto tests/test_util
 
 all: slatekv $(TESTS)
 
@@ -17,6 +17,9 @@ tests/test_dict: tests/test_dict.c src/dict.c src/dict.h tests/test.h
 
 tests/test_proto: tests/test_proto.c src/proto.c src/proto.h tests/test.h
 	$(CC) $(CFLAGS) -o $@ tests/test_proto.c src/proto.c $(LDFLAGS)
+
+tests/test_util: tests/test_util.c src/util.c src/util.h tests/test.h
+	$(CC) $(CFLAGS) -o $@ tests/test_util.c src/util.c $(LDFLAGS)
 
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
