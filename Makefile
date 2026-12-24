@@ -3,9 +3,14 @@ CFLAGS ?= -O2 -g
 override CFLAGS += -std=c11 -Wall -Wextra -Wpedantic -D_POSIX_C_SOURCE=200809L
 LDFLAGS ?=
 
+SRCS = src/server.c src/cmd.c src/dict.c src/proto.c src/buf.c
+HDRS = $(wildcard src/*.h)
 TESTS = tests/test_dict tests/test_proto
 
-all: $(TESTS)
+all: slatekv $(TESTS)
+
+slatekv: $(SRCS) $(HDRS)
+	$(CC) $(CFLAGS) -o $@ $(SRCS) $(LDFLAGS)
 
 tests/test_dict: tests/test_dict.c src/dict.c src/dict.h tests/test.h
 	$(CC) $(CFLAGS) -o $@ tests/test_dict.c src/dict.c $(LDFLAGS)
@@ -17,6 +22,6 @@ test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
 
 clean:
-	rm -f $(TESTS)
+	rm -f slatekv $(TESTS)
 
 .PHONY: all test clean
