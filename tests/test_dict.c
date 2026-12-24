@@ -82,11 +82,77 @@ static void test_many_keys(void) {
     dict_free(d);
 }
 
+static void test_expire_bookkeeping(void) {
+    dict *d = dict_new();
+    dict_set(d, "a", 1, "1", 1);
+    CHECK(dict_get_expire(d, "a", 1) == 0);
+    CHECK(dict_get_expire(d, "zz", 2) == -1);
+    CHECK(dict_set_expire(d, "zz", 2, 100) == 0);
+    CHECK(dict_set_expire(d, "a", 1, 100) == 1);
+    CHECK(dict_get_expire(d, "a", 1) == 100 && dict_expires(d) == 1);
+    CHECK(dict_set_expire(d, "a", 1, 200) == 1 && dict_expires(d) == 1);
+
+    dict_set_keepttl(d, "a", 1, "2", 1);
+    CHECK(dict_get_expire(d, "a", 1) == 200);
+    dict_set(d, "a", 1, "3", 1);
+    CHECK(dict_get_expire(d, "a", 1) == 0 && dict_expires(d) == 0);
+
+    dict_set_expire(d, "a", 1, 300);
+    dict_del(d, "a", 1);
+    CHECK(dict_expires(d) == 0);
+    dict_free(d);
+}
+
+static void test_expire_scan(void) {
+    dict *d = dict_new();
+    char key[32];
+    for (int i = 0; i < 1000; i++) {
+        int kl = snprintf(key, sizeof(key), "k%d", i);
+        dict_set(d, key, (size_t)kl, "v", 1);
+        if (i % 3 == 0) dict_set_expire(d, key, (size_t)kl, 50);
+        else if (i % 3 == 1) dict_set_expire(d, key, (size_t)kl, 500);
+    }
+    size_t cursor = 0, deleted = 0;
+    for (int round = 0; round < 10000 && dict_size(d) > 666; round++)
+        deleted += dict_expire_scan(d, &cursor, 7, 100);
+    CHECK(deleted == 334);
+    CHECK(dict_size(d) == 666 && dict_expires(d) == 333);
+    CHECK(dict_get(d, "k0", 2, NULL) == NULL);
+    CHECK(dict_get(d, "k1", 2, NULL) != NULL);
+    CHECK(dict_get(d, "k2", 2, NULL) != NULL);
+    dict_free(d);
+}
+
+static void count_visit(void *ctx, const char *k, size_t kl, const char *v, size_t vl,
+                        int64_t exp) {
+    (void)k; (void)kl; (void)v; (void)vl;
+    size_t *c = ctx;
+    c[0]++;
+    if (exp) c[1]++;
+}
+
+static void test_foreach(void) {
+    dict *d = dict_new();
+    char key[32];
+    for (int i = 0; i < 500; i++) {
+        int kl = snprintf(key, sizeof(key), "k%d", i);
+        dict_set(d, key, (size_t)kl, "v", 1);
+        if (i < 10) dict_set_expire(d, key, (size_t)kl, 1);
+    }
+    size_t counts[2] = {0, 0};
+    dict_foreach(d, count_visit, counts);
+    CHECK(counts[0] == 500 && counts[1] == 10);
+    dict_free(d);
+}
+
 int main(void) {
     RUN(test_set_get);
     RUN(test_overwrite);
     RUN(test_delete);
     RUN(test_binary_and_empty);
     RUN(test_many_keys);
+    RUN(test_expire_bookkeeping);
+    RUN(test_expire_scan);
+    RUN(test_foreach);
     TEST_EXIT();
 }
