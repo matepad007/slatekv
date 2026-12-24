@@ -5,3 +5,4 @@ tests/test_proto
 *.dSYM/
 __pycache__/
 tests/test_util
+bench/slatebench

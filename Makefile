@@ -7,7 +7,7 @@ SRCS = src/server.c src/cmd.c src/aof.c src/dict.c src/proto.c src/buf.c src/uti
 HDRS = $(wildcard src/*.h)
 TESTS = tests/test_dict tests/test_proto tests/test_util
 
-all: slatekv $(TESTS)
+all: slatekv bench/slatebench $(TESTS)
 
 slatekv: $(SRCS) $(HDRS)
 	$(CC) $(CFLAGS) -o $@ $(SRCS) $(LDFLAGS)
@@ -21,10 +21,13 @@ tests/test_proto: tests/test_proto.c src/proto.c src/proto.h tests/test.h
 tests/test_util: tests/test_util.c src/util.c src/util.h tests/test.h
 	$(CC) $(CFLAGS) -o $@ tests/test_util.c src/util.c $(LDFLAGS)
 
+bench/slatebench: bench/slatebench.c
+	$(CC) $(CFLAGS) -o $@ bench/slatebench.c $(LDFLAGS)
+
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
 
 clean:
-	rm -f slatekv $(TESTS)
+	rm -f slatekv bench/slatebench $(TESTS)
 
 .PHONY: all test clean
